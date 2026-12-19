@@ -42,7 +42,11 @@ PAGE = """<!DOCTYPE html>
 </main>
 <script>
 const esc = s => s.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
-const fmt = s => esc(s).replace(/\\*\\*(.+?)\\*\\*/g, "<b>$1</b>").replace(/https?:\\/\\/[^\\s)]+/g, u => `<a href="${u}" target="_blank">${u}</a>`);
+const link = u => `<a href="${u}" target="_blank">${u}</a>`;
+const fmt = s => esc(s)
+  .replace(/\\*\\*(.+?)\\*\\*/g, "<b>$1</b>")
+  .replace(/^[*-] /gm, "&bull; ")
+  .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)|(https?:\\/\\/[^\\s)<]+)/g, (m, text, u1, u2) => u1 ? `${text}: ${link(u1)}` : link(u2));
 document.getElementById("f").onsubmit = async e => {
   e.preventDefault();
   const q = document.getElementById("q").value.trim(); if (!q) return;
@@ -97,10 +101,11 @@ def serve(client, store_id, model, port=8000):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # answers contain characters a Windows console code page lacks
     load_dotenv()
     gemini = genai.Client(api_key=os.getenv("GEMINI_API_KEY") or os.getenv("API_KEY"))
     store = vs.get_or_create_store(gemini, os.getenv("STORE_NAME", "optibot-docs"), os.getenv("STORE_ID"))
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     if sys.argv[1:] == ["--serve"]:
         serve(gemini, store, model_name)
     else:
