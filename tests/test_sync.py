@@ -39,17 +39,33 @@ def test_slug_comes_from_article_url():
 def test_plan_sorts_articles_into_added_updated_skipped():
     local = {"1": "h1", "2": "h2-new", "3": "h3", "4": "h4"}
     remote = {
-        "2": ("file-2", "h2-old", "completed"),  # content changed
-        "3": ("file-3", "h3", "completed"),      # unchanged
-        "4": ("file-4", "h4", "failed"),         # unchanged but failed to index: retry
+        "2": {"hash": "h2-old", "docs": ["d2"], "ok": True},  # content changed
+        "3": {"hash": "h3", "docs": ["d3"], "ok": True},      # unchanged
+        "4": {"hash": "h4", "docs": ["d4"], "ok": False},     # unchanged but a part is missing or failed: retry
     }
     assert vs.plan(local, remote) == (["1"], ["2", "4"], ["3"])
 
 
-def test_chunk_estimate_follows_static_window(monkeypatch):
-    # One token per character makes the window arithmetic easy to check (1600 size, 200 overlap).
-    monkeypatch.setattr(vs, "_encoding", lambda: type("OneCharTokens", (), {"encode": staticmethod(list)}))
-    assert vs.estimate_chunks("x" * 1600) == 1
-    assert vs.estimate_chunks("x" * 1601) == 2
-    assert vs.estimate_chunks("x" * 3000) == 2  # windows [0, 1600) and [1400, 3000)
-    assert vs.estimate_chunks("x" * 3001) == 3
+def test_every_chunk_is_small_and_citable():
+    body = "\n\n".join(
+        [f"## Section {i}\n\n" + "word " * 150 for i in range(5)]  # sections that must be packed
+        + ["| a | b |\n| --- | --- |\n" + "\n".join("| cell text here | more |" for _ in range(200))]  # oversized table
+    )
+    chunks = vs.chunk_article("Title", "https://example.test/a", body)
+    assert len(chunks) > 3
+    for chunk in chunks:
+        assert chunk.startswith("# Title\nArticle URL: https://example.test/a\n\n")
+        assert len(chunk.split()) <= vs.MAX_WORDS
+    assert sum(c.count("| cell text here |") for c in chunks) == 200  # table rows kept whole, none lost
+    assert all(c.count("## Section") <= 2 for c in chunks)  # sections packed, not one giant chunk
+
+
+def test_short_article_is_one_chunk():
+    assert vs.chunk_article("T", "u", "## A\n\nshort text") == ["# T\nArticle URL: u\n\n## A\n\nshort text"]
+
+
+def test_heading_without_text_stays_with_next_section():
+    body = "## FAQ\n\n#### Question one\n\n" + "answer " * 300 + "\n\n#### Question two\n\n" + "answer " * 300
+    chunks = vs.chunk_article("T", "u", body)
+    assert len(chunks) == 2
+    assert "## FAQ\n\n#### Question one" in chunks[0]
