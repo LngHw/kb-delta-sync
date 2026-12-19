@@ -1,0 +1,5 @@
+2026-12-19 15:02:17,675 INFO Scraped 399 articles into articles/
+2026-12-19 15:03:29,985 INFO Embedded 0 files as 0 chunks (one document per chunk, max 400 words each)
+2026-12-19 15:03:29,985 INFO Store fileSearchStores/optibotdocs-dlqp1d2av4fz now holds 1231 active chunk documents
+2026-12-19 15:03:29,985 INFO added=0 updated=0 skipped=399 failed_chunks=0
+exit=0
