@@ -1,0 +1,27 @@
+name: daily-sync
+
+on:
+  schedule:
+    - cron: "0 2 * * *"  # every day at 02:00 UTC
+  workflow_dispatch:      # manual "Run workflow" button
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t kb-delta-sync .
+
+      - name: Run job once (scrape, upload delta, log counts)
+        shell: bash  # implies pipefail, so a failed run is not hidden by tee
+        run: docker run --rm -e GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}" kb-delta-sync | tee run.log
+
+      - name: Keep the run log as an artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: last-run-log
+          path: run.log
