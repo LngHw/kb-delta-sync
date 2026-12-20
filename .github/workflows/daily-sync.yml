@@ -2,7 +2,7 @@ name: daily-sync
 
 on:
   schedule:
-    - cron: "0 2 * * *"  # every day at 02:00 UTC
+    - cron: "17 7 * * *"  # every day at 07:17 UTC (14:17 GMT+7); off the hour, when GitHub may delay or drop scheduled runs
   workflow_dispatch:      # manual "Run workflow" button
 
 jobs:

@@ -26,7 +26,7 @@ docker build -t kb-delta-sync . && docker run --rm -e API_KEY=... kb-delta-sync 
 
 ## Daily job
 
-GitHub Actions builds the Dockerfile and runs it daily at 02:00 UTC, with the key as a repository secret. **Logs:** https://github.com/LngHw/kb-delta-sync/actions/workflows/daily-sync.yml (each run also keeps a `last-run-log` artifact).
+GitHub Actions builds the Dockerfile and runs it daily at 07:17 UTC (14:17 in Vietnam), with the key as a repository secret. **Logs:** https://github.com/LngHw/kb-delta-sync/actions/workflows/daily-sync.yml (each run also keeps a `last-run-log` artifact).
 
 Chosen because it runs on cloud runners, its logs are public, and it is free for public repositories. The image needs only environment variables, so it can move to a DigitalOcean scheduled job unchanged.
 
